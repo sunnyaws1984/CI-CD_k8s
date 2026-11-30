@@ -318,13 +318,6 @@ Copy the token and save it in Jenkins.
             PASSWORD :Paste your DockerHub access token
             ID: dockerhub-credentials
    
-   run sh -x export-kubeconfig.sh
-
-   eg:
-      Kind	Secret file
-         File	Your kubeconfig file
-         ID	kubeconfig-credentials
-         Description	Kubernetes cluster access
 ```
 
 ### Jenkins Pipeline configuration tells it about GitHub

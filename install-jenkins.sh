@@ -24,7 +24,6 @@ AGENT_IMAGE_REPO="jenkins/inbound-agent"
 AGENT_IMAGE_TAG="3395.v6e5377b_0fb_3c-5-jdk25"
 KANIKO_IMAGE="gcr.io/kaniko-project/executor:debug"   # builds + pushes images
 KUBECTL_IMAGE="alpine/k8s:1.31.2"                     # kubectl, helm, etc.
-TRIVY_IMAGE="aquasec/trivy:latest"                    # vulnerability scanner (pin a version later)
 AGENT_SA="jenkins-agent"                              # ServiceAccount for agent pods
 AGENT_LABEL="ci-agent"                                # use: agent { label 'ci-agent' }
 
@@ -140,7 +139,6 @@ preload_image() {
 preload_image "${AGENT_IMAGE_REPO}:${AGENT_IMAGE_TAG}"
 preload_image "${KANIKO_IMAGE}"
 preload_image "${KUBECTL_IMAGE}"
-preload_image "${TRIVY_IMAGE}"
 
 # --------------------------------------------------
 # 6. Generate admin password
@@ -216,8 +214,6 @@ KANIKO_REPO="${KANIKO_IMAGE%:*}"
 KANIKO_TAG="${KANIKO_IMAGE##*:}"
 KUBECTL_REPO="${KUBECTL_IMAGE%:*}"
 KUBECTL_TAG="${KUBECTL_IMAGE##*:}"
-TRIVY_REPO="${TRIVY_IMAGE%:*}"
-TRIVY_TAG="${TRIVY_IMAGE##*:}"
 
 cat > "${VALUES_FILE}" <<EOF
 controller:
@@ -291,20 +287,6 @@ agent:
         tag: "${KUBECTL_TAG}"
       command: sleep
       args: infinity
-
-    - sideContainerName: trivy
-      image:
-        repository: ${TRIVY_REPO}
-        tag: "${TRIVY_TAG}"
-      command: sleep
-      args: infinity
-      resources:
-        requests:
-          cpu: "500m"
-          memory: "1Gi"
-        limits:
-          cpu: "1"
-          memory: "1Gi"
 EOF
 
 # --------------------------------------------------
@@ -405,7 +387,7 @@ echo " Pipeline Setup"
 echo "=========================================="
 
 echo "Agent label       : ${AGENT_LABEL}   ->  agent { label '${AGENT_LABEL}' }"
-echo "Tool containers   : kaniko, kubectl, trivy  ->  container('kaniko') { ... }"
+echo "Tool containers   : kaniko, kubectl  ->  container('kaniko') { ... }"
 echo "Add in Jenkins    : credential 'dockerhub-credentials' (Docker Hub access token)"
 
 echo
