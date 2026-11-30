@@ -19,6 +19,8 @@ pipeline {
             }
         }
 
+        // Docker-Hub authentication configuration identifier - https://index.docker.io/v1/
+
         stage('Build and Push Docker Image') {
             steps {
                 container('kaniko') {
@@ -38,6 +40,21 @@ pipeline {
                               --destination=${IMAGE_NAME}:${BUILD_NUMBER}
                         '''
                     }
+                }
+            }
+        }
+
+        stage('Trivy Image Scan') {
+            steps {
+                container('trivy') {
+                    sh '''
+                        trivy image \
+                          --severity HIGH,CRITICAL \
+                          --ignore-unfixed \
+                          --exit-code 0 \
+                          --no-progress \
+                          ${IMAGE_NAME}:${BUILD_NUMBER}
+                    '''
                 }
             }
         }
