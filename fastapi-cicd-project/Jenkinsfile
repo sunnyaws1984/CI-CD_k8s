@@ -1,6 +1,6 @@
 pipeline {
 
-    // Tools (kaniko, trivy, crane, kubectl) come from the Jenkins agent pod template
+    // Tools (kaniko, kubectl) come from the Jenkins agent pod template
     agent { label 'ci-agent' }
 
     environment {
@@ -25,44 +25,34 @@ pipeline {
             }
         }
 
-        // Builds the image and saves it as a tarball. Nothing is pushed yet.
-        stage('Build Image') {
+        // Docker-Hub authentication configuration identifier - https://index.docker.io/v1/
+
+        stage('Build and Push Docker Image') {
             steps {
                 container('kaniko') {
-                    sh '''
-                        /kaniko/executor \
-                          --context=$WORKSPACE/fastapi-cicd-project \
-                          --dockerfile=$WORKSPACE/fastapi-cicd-project/Dockerfile \
-                          --destination=${IMAGE_NAME}:${BUILD_NUMBER} \
-                          --no-push \
-                          --tar-path=$WORKSPACE/image.tar
-                    '''
-                }
-            }
-        }
-
-        // Scans the local tarball, so a bad image never reaches the registry.
-        stage('Trivy Image Scan') {
-            steps {
-                echo 'Trivy image scan placeholder - scan not enabled yet'
-            }
-        }
-
-        // Pushes the exact tarball that was scanned.
-        stage('Push Image') {
-            steps {
-                container('crane') {
                     withCredentials([usernamePassword(
                         credentialsId: 'dockerhub-credentials',
                         usernameVariable: 'DH_USER',
                         passwordVariable: 'DH_TOKEN'
                     )]) {
                         sh '''
-                            crane auth login index.docker.io -u "$DH_USER" -p "$DH_TOKEN"
-                            crane push $WORKSPACE/image.tar ${IMAGE_NAME}:${BUILD_NUMBER}
+                            AUTH=$(printf "%s:%s" "$DH_USER" "$DH_TOKEN" | base64 | tr -d '\\n')
+                            mkdir -p /kaniko/.docker
+                            printf '{"auths":{"https://index.docker.io/v1/":{"auth":"%s"}}}' "$AUTH" > /kaniko/.docker/config.json
+
+                            /kaniko/executor \
+                              --context=$WORKSPACE/fastapi-cicd-project \
+                              --dockerfile=$WORKSPACE/fastapi-cicd-project/Dockerfile \
+                              --destination=${IMAGE_NAME}:${BUILD_NUMBER}
                         '''
                     }
                 }
+            }
+        }
+
+        stage('Trivy Image Scan') {
+            steps {
+                echo 'Trivy image scan placeholder - scan not enabled yet'
             }
         }
 
@@ -74,7 +64,7 @@ pipeline {
                         kubectl get deployment html-demo -n ${K8S_NAMESPACE} >/dev/null 2>&1 || \
                           kubectl apply -f fastapi-cicd-project/k8s/html-demo.yaml -n ${K8S_NAMESPACE}
 
-                        # Every run: roll out the image pushed above
+                        # Every run: roll out the image built above
                         kubectl set image deployment/html-demo \
                           web=${IMAGE_NAME}:${BUILD_NUMBER} \
                           -n ${K8S_NAMESPACE}
