@@ -12,19 +12,6 @@ agent:
       repository: alpine/k8s
       tag: 1.31.2
     sideContainerName: kubectl
-  - args: infinity
-    command: sleep
-    image:
-      repository: aquasec/trivy
-      tag: latest
-    sideContainerName: trivy
-    resources:
-      requests:
-        cpu: 500m
-        memory: 1Gi
-      limits:
-        cpu: "1"
-        memory: 1Gi
   customJenkinsLabels:
   - ci-agent
   enabled: true

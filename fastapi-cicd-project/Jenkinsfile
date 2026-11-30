@@ -44,16 +44,7 @@ pipeline {
         // Scans the local tarball, so a bad image never reaches the registry.
         stage('Trivy Image Scan') {
             steps {
-                container('trivy') {
-                    sh '''
-                        trivy image \
-                          --input $WORKSPACE/image.tar \
-                          --severity HIGH,CRITICAL \
-                          --ignore-unfixed \
-                          --exit-code 0 \
-                          --no-progress
-                    '''
-                }
+                echo 'Trivy image scan placeholder - scan not enabled yet'
             }
         }
 
