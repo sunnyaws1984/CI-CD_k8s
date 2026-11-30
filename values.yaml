@@ -1,0 +1,67 @@
+agent:
+  additionalContainers:
+  - args: infinity
+    command: sleep
+    image:
+      repository: gcr.io/kaniko-project/executor
+      tag: debug
+    sideContainerName: kaniko
+  - args: infinity
+    command: sleep
+    image:
+      repository: alpine/k8s
+      tag: 1.31.2
+    sideContainerName: kubectl
+  - args: infinity
+    command: sleep
+    image:
+      repository: aquasec/trivy
+      tag: latest
+    sideContainerName: trivy
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+  customJenkinsLabels:
+  - ci-agent
+  enabled: true
+  image:
+    repository: jenkins/inbound-agent
+    tag: 3395.v6e5377b_0fb_3c-5-jdk25
+  imagePullPolicy: IfNotPresent
+controller:
+  admin:
+    existingSecret: jenkins-admin-secret
+    passwordKey: jenkins-admin-password
+    userKey: jenkins-admin-user
+  image:
+    pullPolicy: IfNotPresent
+    registry: docker.io
+    repository: jenkins/jenkins
+    tag: lts-jdk21
+  installPlugins:
+  - kubernetes
+  - workflow-aggregator
+  - git
+  - configuration-as-code
+  - credentials-binding
+  - pipeline-stage-view
+  numExecutors: 0
+  resources:
+    limits:
+      cpu: "2"
+      memory: 3Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi
+  servicePort: 8080
+  serviceType: ClusterIP
+persistence:
+  enabled: true
+  size: 8Gi
+serviceAccountAgent:
+  create: true
+  name: jenkins-agent
